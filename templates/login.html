@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <link rel="stylesheet" href="{% static 'login.css' %}">
+</head>
+<body>
+  <div class="form-box">
+    <div class="logo">
+      <img src="{% static 'COROFEGO.png' %}" alt="logo">
+    </div>
+    <h2 class="signup-title">Sign Up</h2>
+    
+    <form id="login-form">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="username@gmail.com" required>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="passwords" required>
+
+        <a id="home-link" href="{% url 'home'%}" style="display:none;"></a> 
+        <button type="submit" class="submit-btn" id="submit-button">Sign In</button>
+        
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('login-form');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    // Reference the hidden link to get the correct Django URL for redirection
+    const homeLink = document.getElementById('home-link'); 
+
+    // --- FIX 2: LOAD SAVED EMAIL (The 'Shown Box' Feature) ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const lastEmail = localStorage.getItem('lastSuccessfulLoginEmail');
+        if (lastEmail) {
+            emailInput.value = lastEmail;
+        }
+    });
+    // ------------------------------------------
+
+    // We no longer need the homeLink.addEventListener('click', ...) since the button is not inside the <a> tag.
+
+    form.addEventListener('submit', function(event) {
+        event.preventDefault(); // Stop the form from submitting immediately
+
+        const email = emailInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        // --- FIX 1: VALIDATION AND WARNING LOGIC ---
+        if (email === '' || password === '') {
+            let message = "⚠️ Please fill up the ";
+            let emptyFields = [];
+
+            if (email === '') {
+                emptyFields.push('Email Address');
+            }
+            if (password === '') {
+                emptyFields.push('Password');
+            }
+            
+            // This alert will now appear immediately if fields are empty
+            message += emptyFields.join(' and ') + (emptyFields.length > 1 ? ' bars.' : ' bar.');
+            alert(message);
+            
+            if (email === '') {
+                emailInput.focus();
+            } else if (password === '') {
+                passwordInput.focus();
+            }
+
+            return; // Stop execution if fields are empty
+        }
+
+        // --- SUCCESS LOGIC: Record Email and Redirect ---
+        
+        // 1. Record the email for the profile page
+        localStorage.setItem('userEmailForProfile', email);
+        
+        // 2. Save the email for the next time the login page loads (The 'box' feature)
+        localStorage.setItem('lastSuccessfulLoginEmail', email);
+
+        alert(`Sign In successful! Your email, ${email}, has been recorded on the profile.`);
+
+        // 3. Redirect to the home page after successful validation
+        window.location.href = homeLink.href;
+    });
+  </script>
+</body>
+</html>

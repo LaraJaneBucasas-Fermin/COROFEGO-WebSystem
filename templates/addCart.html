@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<script>
+    // FIX 1: Use two unique constant names for the two image paths
+    const WOMEN_IMAGE_BASE_URL = "{% static 'WomenPics/' %}";
+    const MEN_IMAGE_BASE_URL = "{% static 'MalePics/' %}";
+</script>
+
+<div class="p-6 md:p-12 bg-gradient-to-br from-pink-100 via-orange-100 to-yellow-100 min-h-[80vh] rounded-xl shadow-lg">
+    
+    <header class="mb-8 text-center">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-['Playfair_Display']">
+            SHOPPING CART
+        </h2>
+        <div class="mt-3 w-20 h-1 mx-auto rounded-full bg-pink-500"></div>
+    </header>
+
+    <div id="cart-items-container" class="bg-white p-6 rounded-2xl shadow-inner mb-6">
+        <p id="empty-cart-message" class="text-center text-gray-500 text-lg hidden">Your cart is empty.</p>
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl shadow-inner flex flex-col items-end">
+        
+        <div class="w-full sm:w-2/3 md:w-1/2 lg:w-1/3 space-y-3">
+            
+            <div class="flex justify-between font-semibold text-gray-700">
+                <span>SUBTOTAL (<span id="total-item-count">0</span> items)</span>
+                <span id="subtotal">£0.00</span>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                 <input type="text" id="voucher-input" placeholder="VOUCHER CODE" class="flex-grow border border-yellow-300 rounded-lg p-2 text-sm">
+                 <button onclick="applyVoucher()" class="bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg font-bold hover:bg-yellow-500 transition-colors">
+                     APPLY
+                 </button>
+            </div>
+            
+            <div class="pt-2 space-y-1">
+                <div class="flex justify-between font-medium text-red-600">
+                    <span>Voucher Discount</span>
+                    <span id="discount-amount">-£0.00</span>
+                </div>
+                <div class="flex justify-between font-extrabold text-xl text-gray-900 border-t pt-2">
+                    <span>ORDER TOTAL</span>
+                    <span id="order-total">£0.00</span>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-gray-200">
+                <button onclick="handlePurchase()" class="w-full py-3 bg-red-600 text-white font-extrabold text-lg rounded-xl hover:bg-red-700 transition-colors">
+                    PURCHASE
+                </button>
+                <button onclick="clearCart()" class="w-full mt-2 py-2 bg-gray-200 text-gray-800 font-medium rounded-xl hover:bg-gray-300 transition-colors">
+                    Clear Cart
+                </button>
+            </div>
+        </div>
+
+    </div>
+    </div>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    const cartContainer = document.getElementById('cart-items-container');
+    const emptyMessage = document.getElementById('empty-cart-message');
+    const subtotalElement = document.getElementById('subtotal');
+    const totalCountElement = document.getElementById('total-item-count');
+
+    // NEW VOUCHER ELEMENTS
+    const voucherInput = document.getElementById('voucher-input');
+    const discountAmountElement = document.getElementById('discount-amount');
+    const orderTotalElement = document.getElementById('order-total');
+
+    // MOCK VOUCHER DATA based on voucher.html
+    const VOUCHERS = {
+        // 10% OFF, Minimum spend of £50.00
+        'SAVE10': { type: 'percentage', value: 0.10, minSpend: 50.00 },
+        // £15 CASHBACK
+        'FREE15': { type: 'fixed', value: 15.00, minSpend: 0.00 }, 
+        // SHIPFREE is for shipping, which won't change the item subtotal, so we'll ignore its discount value here.
+        'SHIPFREE': { type: 'shipping', value: 0 },
+    };
+
+    // State to track the current discount
+    let currentDiscount = { code: null, type: null, value: 0, amount: 0 };
+
+    // NEW HELPER FUNCTION: Calculates the discount amount based on subtotal and currentDiscount state.
+    // This is used by both renderCart and handlePurchase for consistent logic.
+    function calculateDiscount(subtotal, discountState) {
+        if (!discountState.code || discountState.type === 'shipping') {
+            return { amount: 0, code: null }; // No item discount if code is missing or it's a shipping voucher
+        }
+        
+        const voucherData = VOUCHERS[discountState.code];
+        let discountAmount = 0;
+        let voucherCode = discountState.code;
+
+        if (voucherData) {
+            if (subtotal >= voucherData.minSpend) {
+                if (discountState.type === 'percentage') {
+                    discountAmount = subtotal * discountState.value;
+                } else if (discountState.type === 'fixed') {
+                    // Ensure fixed discount doesn't make total negative
+                    discountAmount = Math.min(subtotal, discountState.value); 
+                }
+            } else {
+                // Minimum spend not met, discount is zero
+                voucherCode = null; 
+            }
+        } else {
+            // Should only happen if the voucher state is invalid
+            voucherCode = null;
+        }
+
+        return { amount: discountAmount, code: voucherCode };
+    }
+
+
+    // Function to render the cart items from Local Storage
+    function renderCart() {
+        const cartItems = JSON.parse(localStorage.getItem('simpleCart') || '[]');
+        
+        cartContainer.innerHTML = ''; // Clear existing content
+        let subtotal = 0;
+        let totalCount = 0;
+
+        if (cartItems.length === 0) {
+            emptyMessage.style.display = 'block';
+            cartContainer.appendChild(emptyMessage);
+            
+            // Set all totals to zero
+            subtotalElement.textContent = '£0.00';
+            totalCountElement.textContent = '0';
+            discountAmountElement.textContent = '-£0.00';
+            orderTotalElement.textContent = '£0.00';
+            voucherInput.value = ''; // Ensure input is cleared on empty cart
+            currentDiscount = { code: null, type: null, value: 0, amount: 0 }; // Reset discount state
+
+            return;
+        }
+
+        emptyMessage.style.display = 'none';
+
+        cartItems.forEach(item => {
+            
+            // FIX 2: Dynamic image path selection logic (Untouched)
+            let BASE_URL = WOMEN_IMAGE_BASE_URL;
+            
+            if (item.imagePathBase === 'MalePics/') {
+                BASE_URL = MEN_IMAGE_BASE_URL;
+            } 
+
+            const imageUrl = BASE_URL + item.imageFilename;
+            
+            // Calculate total price for the item
+            const priceValue = parseFloat(item.price.replace('£', ''));
+            const itemTotal = priceValue * item.quantity;
+            subtotal += itemTotal;
+            totalCount += item.quantity;
+            
+            // ... (HTML for item)
+            const itemHTML = `
+                <div class="flex items-center py-4 border-b border-gray-200 last:border-b-0">
+                    <input type="checkbox" checked class="w-5 h-5 text-pink-600 border-gray-300 rounded focus:ring-pink-500 mr-4">
+                    
+                    <div class="w-16 h-16 mr-4 overflow-hidden rounded-lg">
+                        <img src="${imageUrl}" alt="${item.name}" class="w-full h-full object-cover">
+                    </div>
+
+                    <div class="flex-grow">
+                        <p class="font-semibold text-gray-900">${item.name}</p>
+                        <p class="text-sm text-gray-500">${item.price}</p>
+                    </div>
+
+                    <div class="flex items-center space-x-2 mx-4">
+                        <button onclick="updateQuantity(${item.id}, -1)" class="w-8 h-8 text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200">-</button>
+                        <span class="font-bold text-gray-800">${item.quantity}</span>
+                        <button onclick="updateQuantity(${item.id}, 1)" class="w-8 h-8 text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200">+</button>
+                    </div>
+
+                    <div class="font-bold text-lg text-pink-600 min-w-[70px] text-right">
+                        £${itemTotal.toFixed(2)}
+                    </div>
+                    
+                    <button onclick="removeItem(${item.id})" class="ml-4 text-gray-400 hover:text-red-500">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            `;
+            cartContainer.innerHTML += itemHTML;
+        });
+        
+        // --- MODIFIED VOUCHER CALCULATION (Uses calculateDiscount) ---
+        const discountResult = calculateDiscount(subtotal, currentDiscount);
+        const discountAmount = discountResult.amount;
+        
+        const finalTotal = subtotal - discountAmount;
+        currentDiscount.amount = discountAmount; // Store the calculated amount for display
+        // --- END MODIFIED VOUCHER CALCULATION ---
+
+        // Update totals
+        subtotalElement.textContent = `£${subtotal.toFixed(2)}`;
+        totalCountElement.textContent = totalCount;
+        discountAmountElement.textContent = `-£${currentDiscount.amount.toFixed(2)}`;
+        orderTotalElement.textContent = `£${finalTotal.toFixed(2)}`;
+
+        // Re-apply voucher code to input if one is active
+        if (currentDiscount.code) {
+             voucherInput.value = currentDiscount.code;
+        } else {
+             voucherInput.value = '';
+        }
+    }
+
+    // NEW FUNCTION: Handles voucher application
+    function applyVoucher() {
+        const code = voucherInput.value.toUpperCase().trim();
+        const voucherData = VOUCHERS[code];
+
+        if (voucherData) {
+            
+            // Special check for minimum spend (e.g., SAVE10 requires £50.00)
+            const subtotal = JSON.parse(localStorage.getItem('simpleCart') || '[]')
+                               .reduce((sum, item) => sum + parseFloat(item.price.replace('£', '')) * item.quantity, 0);
+
+            if (subtotal < voucherData.minSpend) {
+                alert(`Voucher "${code}" requires a minimum subtotal of £${voucherData.minSpend.toFixed(2)}.`);
+                currentDiscount = { code: null, type: null, value: 0, amount: 0 };
+            }
+            else {
+                currentDiscount.code = code;
+                currentDiscount.type = voucherData.type;
+                currentDiscount.value = voucherData.value;
+                
+                let message = `Voucher "${code}" applied!`;
+                if (voucherData.type === 'percentage') {
+                    message += ` You get a ${voucherData.value * 100}% discount.`;
+                } else if (voucherData.type === 'fixed') {
+                    message += ` You get a £${voucherData.value.toFixed(2)} discount.`;
+                } else if (voucherData.type === 'shipping') {
+                    message += ` You get free shipping.`;
+                }
+                alert(message);
+            }
+        } else {
+            // If invalid, clear any existing discount state
+            currentDiscount = { code: null, type: null, value: 0, amount: 0 };
+            alert(`Invalid voucher code: "${code}".`);
+        }
+        
+        // Re-render the cart to update the prices immediately
+        renderCart();
+    }
+
+    // NEW FUNCTION: Handles the purchase/checkout process
+    function handlePurchase() {
+        const cartItems = JSON.parse(localStorage.getItem('simpleCart') || '[]');
+        
+        if (cartItems.length === 0) {
+            alert('Your cart is empty. Add items before purchasing!');
+            return;
+        }
+
+        // 1. Recalculate totals to ensure accuracy at the moment of purchase
+        const subtotal = cartItems.reduce((sum, item) => 
+            sum + parseFloat(item.price.replace('£', '')) * item.quantity, 0
+        );
+        
+        // Use the new reusable function to get final discount
+        const discountResult = calculateDiscount(subtotal, currentDiscount);
+        const discount = discountResult.amount;
+        const orderTotal = subtotal - discount;
+        
+        // 2. Create the new order object
+        const newOrder = {
+            // Create a unique ID
+            id: `ORD-${Date.now()}-${Math.floor(Math.random() * 900) + 100}`, 
+            timestamp: new Date().toISOString(),
+            items: cartItems,
+            subtotal: subtotal,
+            discount: discount,
+            orderTotal: orderTotal,
+            voucherCode: discountResult.code, // Only includes code if min spend was met
+        };
+
+        // 3. Load and update purchase history in localStorage
+        const purchaseHistory = JSON.parse(localStorage.getItem('purchaseHistory') || '[]');
+        purchaseHistory.unshift(newOrder); // Add to the front so newest orders show first
+        localStorage.setItem('purchaseHistory', JSON.stringify(purchaseHistory));
+
+        // 4. Clear the simpleCart and discount state
+        clearCart(); // This handles clearing local storage, currentDiscount, and re-rendering
+
+        alert(`Purchase successful! Your order (ID: ${newOrder.id}) for £${newOrder.orderTotal.toFixed(2)} has been placed and added to your order history.`);
+        
+        // Optional: Redirect to Order History page after successful purchase
+        // window.location.href = '/purchased/'; 
+    }
+
+
+    // Function to update item quantity
+    function updateQuantity(productId, change) {
+        const cartItems = JSON.parse(localStorage.getItem('simpleCart'));
+        const itemIndex = cartItems.findIndex(item => item.id === productId);
+
+        if (itemIndex > -1) {
+            cartItems[itemIndex].quantity += change;
+            
+            // Remove item if quantity drops to 0 or less
+            if (cartItems[itemIndex].quantity <= 0) {
+                cartItems.splice(itemIndex, 1);
+            }
+            
+            localStorage.setItem('simpleCart', JSON.stringify(cartItems));
+            renderCart(); // Re-render the cart
+        }
+    }
+
+    // Function to remove an item completely
+    function removeItem(productId) {
+        let cartItems = JSON.parse(localStorage.getItem('simpleCart'));
+        cartItems = cartItems.filter(item => item.id !== productId);
+        localStorage.setItem('simpleCart', JSON.stringify(cartItems));
+        renderCart(); // Re-render the cart
+    }
+    
+    // Function to clear the entire cart
+    function clearCart() {
+        localStorage.removeItem('simpleCart');
+        // Clear discount when cart is cleared
+        currentDiscount = { code: null, type: null, value: 0, amount: 0 }; 
+        voucherInput.value = '';
+        renderCart(); // Re-render to show empty message
+    }
+
+    // Initialize cart rendering when the page loads
+    document.addEventListener('DOMContentLoaded', renderCart);
+</script>
+{%endblock%}

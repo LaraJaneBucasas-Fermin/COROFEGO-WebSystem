@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+  <div class="home-box">
+
+    <div class="top-links-container">
+    <a href="{% url 'home' %}">Home</a>
+    <a href="{% url 'Women Clothes' %}">Women Clothes</a>
+    <a href="{% url 'Men Clothes' %}">Men Clothes</a>
+    </div>
+    <div class="p-6 md:p-12 
+            bg-gradient-to-br from-pink-100 via-orange-100 to-yellow-100 min-h-[80vh] rounded-xl shadow-lg">
+            
+            <header class="mb-12 text-center">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-wider font-['Playfair_Display']">
+                    OUR LATEST COLLECTION
+                </h2>
+                <p class="text-lg font-light text-gray-700 uppercase tracking-[0.2em] mt-1">
+                    Featured Items in Women's Section
+                </p>
+                <div class="mt-3 w-20 h-1 mx-auto rounded-full bg-pink-500"></div>
+            </header>
+
+            <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 lg:gap-8">
+                </div>
+        </div>
+        </div>
+
+    <div id="product-modal" 
+         class="fixed inset-0 modal-overlay hidden items-center justify-center z-50 p-4 transition-opacity duration-300"
+         onclick="closeModal()">
+        
+        <div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-xl 
+                    transform transition-all duration-300 scale-100 overflow-y-auto max-h-[90vh]"
+             onclick="event.stopPropagation()">
+
+            <div id="modal-content">
+                </div>
+
+            <button onclick="closeModal()" 
+                    class="mt-6 w-full py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-700 transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-gray-400">
+                Close
+            </button>
+        </div>
+    </div>
+
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // --- 1. PASS DJANGO URL TO JAVASCRIPT ---
+
+        // to generate the correct path for our AJAX calls.
+        const ADD_TO_CART_URL = "{% url 'addCart' %}"; 
+        // NOTE: You must define a URL pattern named 'addCart' in your urls.py
+        
+        // Helper function to get the CSRF token from Django's cookie
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+
+        // --- Product Data ---
+        // NOTE: The 'imageFilename' field must exactly match the file name (e.g., 'blue_jacket.jpg')
+        const productsData = [
+            { id: 1, name: 'Casual Black Corset', price: '£50.99', imageFilename: 'BlackCorset.jpg', details: 'A modern fit denim jacket with light distressing, perfect for layering on cool evenings.', category: 'Blazzer' },
+            { id: 2, name: 'Cool Outfit Set', price: '£88.00', imageFilename: 'CoolOutfit.jpg', details: 'Strapless satin top featuring a dramatic bow detail at the front. Ideal for formal events.', category: 'FullSet' },
+            { id: 3, name: 'Black Dress', price: '£139.00', imageFilename: 'ElegantOutfit.jpg', details: 'Luxury camel-colored wool cape coat with a high neck and seamless flow.', category: 'Dress' },
+            { id: 4, name: 'Cute Set Outfit', price: '£199.50', imageFilename: 'KawaiiOutfit.jpg', details: 'Tailored two-piece suit in a subtle brown plaid pattern. Includes matching trousers.', category: 'Sets' },
+            { id: 5, name: 'Pink Short Dress', price: '£65.00', imageFilename: 'PinkDress.jpg', details: 'Chunky, comfortable knit sweater with a relaxed, oversized fit and wide neck.', category: 'Dress' },
+            { id: 6, name: 'Elegant Long Dress', price: '£110.00', imageFilename: 'LongDress.jpg', details: 'Bold pink tailored blazer, perfect for a chic and vibrant professional look.', category: 'Dress' },
+            { id: 7, name: 'Cute Black Set', price: '£85.99', imageFilename: 'sittingGirl.jpg', details: 'Flattering high-waisted, slim-fit trousers in a versatile taupe color.', category: 'Sets' },
+            { id: 8, name: 'White Mini-Dress', price: '£49.99', imageFilename: 'WhiteDress.jpg', details: 'Essential minimalist cotton t-shirt in a washed grey tone. A wardrobe staple.', category: 'Dress' },
+            { id: 9, name: 'Classic Top Long-Sleeve', price: '£35.00', imageFilename: 'ChocolateDress.jpg', details: 'Structured single-button blazer in a timeless tan shade. Fully lined.', category: 'Top' },
+            { id: 10, name: 'Red-Cross Top Corset', price: '£27.00', imageFilename: 'RedCrossShirt.jpg', details: 'High-rise, straight-leg denim jeans with a relaxed fit and light wash finish.', category: 'Top' }
+
+        ];
+        
+        // This is a static URL base to prepend to image file names.
+        // It uses the Django/Jinja static tag to correctly construct the path.
+        const STATIC_IMAGE_BASE_URL = "{% static 'WomenPics/' %}";
+
+
+        // --- DOM Elements ---
+        const grid = document.getElementById('product-grid');
+        const modal = document.getElementById('product-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        // --- Core Functions ---
+
+        // 2. THE AJAX REQUEST FUNCTION
+        async function addToCart(productId) {
+            
+            // Find the product name for feedback
+            const product = productsData.find(p => p.id === productId);
+
+            // Construct the data payload
+            const data = {
+                product_id: productId,
+                quantity: 1, 
+            };
+            
+            console.log(`Sending product ID ${productId} to ${ADD_TO_CART_URL}...`);
+
+            try {
+                const response = await fetch(ADD_TO_CART_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken, // MANDATORY for Django POST requests
+                    },
+                    body: JSON.stringify(data),
+                });
+
+                if (response.ok) {
+                    // 1. Success! (Backend confirmed)
+                    alert(`Success! Added "${product.name}" to your cart.`);
+                    
+                    // --- NEW LOGIC: Store in Local Storage ---
+                    const cartItems = JSON.parse(localStorage.getItem('simpleCart') || '[]');
+                    
+                    // Add the new item (or update quantity if it existed)
+                    const existingItem = cartItems.find(item => item.id === productId);
+                    
+                    if (existingItem) {
+                        existingItem.quantity += 1; // Increment for simplicity
+                    } else {
+                        // Include the product details needed for display
+                        cartItems.push({ 
+                            id: productId, 
+                            name: product.name,
+                            price: product.price,
+                            imageFilename: product.imageFilename,
+                            imagePathBase: 'WomenPics/',
+                            quantity: 1 
+                        });
+                    }
+
+                    // Save the updated array back to Local Storage
+                    localStorage.setItem('simpleCart', JSON.stringify(cartItems));
+                    // --- END NEW LOGIC ---
+
+                } else {
+                    // Handle server errors (e.g., product out of stock).
+                    // This relies on the server sending a valid JSON error response.
+                    const errorData = await response.json().catch(() => ({ message: response.statusText }));
+                    alert(`Error adding to cart: ${errorData.message || response.statusText}`);
+                }
+            } catch (error) {
+                // Handle network errors
+                console.error('Network or Fetch Error:', error);
+                alert('A network error occurred. Please try again.');
+            }
+            
+            closeModal();
+        }
+
+        // Function to generate the HTML for a product card
+        function generateProductCard(product) {
+            // *** NEW: Construct the URL using the static path and the imageFilename field ***
+            const imageUrl = STATIC_IMAGE_BASE_URL + product.imageFilename;
+            
+            // Encode the product object safely for the inline click handler
+            const productJson = JSON.stringify(product).replace(/"/g, '&quot;');
+
+            return `
+                <div class="product-card bg-white rounded-3xl shadow-xl 
+                            hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 ease-in-out cursor-pointer"
+                            onclick="openModal('${productJson}')">
+                    
+                    <div class="img-container w-full aspect-[3/4] overflow-hidden rounded-t-3xl transition-transform duration-300 ease-in-out">
+                        <img src="${imageUrl}" 
+                             alt="${product.name}" 
+                             onerror="this.onerror=null;this.src='https://placehold.co/400x533/D1D5DB/4B5563?text=Image+Missing';"
+                             class="w-full h-full object-cover transition-transform duration-500 rounded-t-3xl">
+                    </div>
+
+                    <div class="p-4">
+                        <div class="mb-3 text-center">
+                            <p class="text-sm font-semibold text-gray-900 truncate">${product.name}</p>
+                            <p class="text-lg font-bold text-pink-600 mt-0.5">${product.price}</p>
+                        </div>
+                        
+                        <div class="text-center space-x-0.5 text-lg">
+                            <span class="text-yellow-400">★</span>
+                            <span class="text-yellow-400">★</span>
+                            <span class="text-yellow-400">★</span>
+                            <span class="text-yellow-400">★</span>
+                            <span class="text-yellow-400">★</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Function to open the detail modal
+        function openModal(productJson) {
+            const product = JSON.parse(productJson.replace(/&quot;/g, '"'));
+            // *** NEW: Construct the URL for the modal using the static path and the imageFilename field ***
+            const imageUrl = STATIC_IMAGE_BASE_URL + product.imageFilename;
+
+            modalContent.innerHTML = `
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="w-full md:w-1/2 aspect-[3/4] overflow-hidden rounded-xl shadow-lg">
+                        <img src="${imageUrl}" 
+                             alt="${product.name}" 
+                             class="w-full h-full object-cover">
+                    </div>
+                    
+                    <div class="w-full md:w-1/2">
+                        <span class="inline-block px-3 py-1 text-xs font-medium text-pink-800 bg-pink-100 rounded-full mb-2">
+                            ${product.category}
+                        </span>
+                        <h2 class="text-3xl font-bold text-gray-900 mb-2">${product.name}</h2>
+                        <p class="text-2xl font-extrabold text-pink-600 mb-4">${product.price}</p>
+                        
+                        <p class="text-gray-600 mb-6">${product.details}</p>
+
+                        <button onclick="addToCart(${product.id})"
+                                class="w-full py-3 bg-pink-500 text-white font-bold rounded-xl hover:bg-pink-600 transition-colors duration-200">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        // Function to close the detail modal
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        // --- NEW FUNCTION: Filter Products by Search Term ---
+        function filterProducts() {
+            // 1. Get the search input value (from the base.html navigation bar)
+            const searchInput = document.getElementById('navSearchInput');
+            if (!searchInput) return;
+
+            const searchTerm = searchInput.value.toLowerCase().trim();
+
+            // 2. Filter the product data
+            const filteredProducts = productsData.filter(product => {
+                // Search against both name and category
+                const matchesName = product.name.toLowerCase().includes(searchTerm);
+                const matchesCategory = product.category.toLowerCase().includes(searchTerm);
+                
+                return matchesName || matchesCategory;
+            });
+
+            // 3. Clear the current grid
+            grid.innerHTML = '';
+
+            // 4. Re-render the grid with filtered products
+            if (filteredProducts.length > 0) {
+                filteredProducts.forEach(product => {
+                    grid.innerHTML += generateProductCard(product);
+                });
+            } else {
+                // Display a message if no products match the search
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-10">
+                        <p class="text-xl text-gray-600">No products or categories match your search term: <strong>"${searchTerm}"</strong></p>
+                        <p class="text-sm text-gray-500 mt-2">Try searching by "Sets", "Dress", "Top", "Blazer", etc.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Append product cards on load
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!grid) return;
+            
+            productsData.forEach(product => {
+                grid.innerHTML += generateProductCard(product);
+            });
+        });
+    </script>
+
+{% endblock %}

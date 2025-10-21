@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="profile-main-area">
+    <div class="max-w-6xl w-full mx-auto flex flex-col lg:flex-row gap-8 items-start">
+        
+        <form id="profile-form" method="POST" action="{% url 'profile' %}" class="w-full lg:w-3/5">
+            {% csrf_token %} <div class="profile-card">
+                <h3 class="text-3xl font-extrabold text-gray-900 mb-2">MY PROFILE</h3>
+                <p class="text-base text-gray-500 mb-8 border-b pb-4">MANAGE YOUR ACCOUNT AND PROFILE</p>
+
+                <div class="space-y-7 text-lg"> 
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center">
+                        <label for="id_username" class="w-40 font-semibold text-gray-700 mb-1 sm:mb-0">USERNAME:</label>
+                        <input type="text" id="id_username" name="username" value="Maria_123" 
+                               class="profile-input sm:ml-4 flex-grow" required>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center">
+                        <label for="id_name" class="w-40 font-semibold text-gray-700 mb-1 sm:mb-0">NAME:</label>
+                        <input type="text" id="id_name" name="full_name" value="Maria De la Cruz" 
+                               class="profile-input sm:ml-4 flex-grow" required>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center">
+                        <label for="id_email" class="w-40 font-semibold text-gray-700 mb-1 sm:mb-0">EMAIL:</label>
+                        <input type="email" id="id_email" name="email" value="maria.dc@example.com" 
+                               class="profile-input sm:ml-4 flex-grow" placeholder="Add Email Address">
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center">
+                        <label for="id_phone" class="w-40 font-semibold text-gray-700 mb-1 sm:mb-0">PHONE NUMBER:</label>
+                        <input type="tel" id="id_phone" name="phone_number" value="0917XXXXX45" 
+                               class="profile-input sm:ml-4 flex-grow" placeholder="Add Phone Number">
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label for="id_address" class="w-40 font-semibold text-gray-700 mb-2">HOME ADDRESS:</label>
+                        <textarea id="id_address" name="address" rows="3" 
+                                  class="profile-input" placeholder="Enter full home address">123 Corofego St., Manila, Philippines</textarea>
+                    </div>
+
+                    <div class="pt-4 flex justify-end">
+                        <button type="submit" id="save-btn"
+                                class="bg-pink-500 hover:bg-pink-600 text-white font-bold py-3 px-8 rounded-xl transition-colors shadow-lg text-lg">
+                            SAVE CHANGES
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="w-full lg:w-2/5 flex flex-col items-center justify-center p-8">
+            
+            <div id="profile-pic-container" 
+                 class="w-64 h-64 rounded-full overflow-hidden profile-pic-placeholder mb-8">
+                Profile Pic
+            </div>
+            
+            <input type="file" id="profile-pic-upload" accept="image/*" class="hidden">
+
+            <button type="button" id="select-picture-btn"
+                    class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-10 rounded-xl transition-colors shadow-lg text-lg">
+                SELECT PICTURE
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // EXISTING FUNCTION: Loads saved profile data from localStorage
+    function loadProfileData() {
+        const savedData = JSON.parse(localStorage.getItem('userProfileData')) || {};
+        const recordedEmail = localStorage.getItem('userEmailForProfile');
+
+        document.getElementById('id_username').value = savedData.username || document.getElementById('id_username').value;
+        document.getElementById('id_name').value = savedData.full_name || document.getElementById('id_name').value;
+        document.getElementById('id_email').value = recordedEmail || savedData.email || document.getElementById('id_email').value;
+        document.getElementById('id_phone').value = savedData.phone_number || document.getElementById('id_phone').value;
+        document.getElementById('id_address').value = savedData.address || document.getElementById('id_address').value;
+    }
+
+    // EXISTING FUNCTION: Saves current profile data to localStorage
+    function saveProfileData() {
+        const profileData = {
+            username: document.getElementById('id_username').value,
+            full_name: document.getElementById('id_name').value,
+            email: document.getElementById('id_email').value,
+            phone_number: document.getElementById('id_phone').value,
+            address: document.getElementById('id_address').value,
+        };
+        
+        localStorage.setItem('userProfileData', JSON.stringify(profileData));
+        localStorage.setItem('userEmailForProfile', profileData.email);
+    }
+
+    // NEW FUNCTION: Loads the Base64 image data and displays it
+    function loadProfilePicture() {
+        const profilePicContainer = document.getElementById('profile-pic-container');
+        const savedImageBase64 = localStorage.getItem('userProfilePicture');
+
+        if (savedImageBase64) {
+            // Use the saved Base64 string as the image source
+            profilePicContainer.innerHTML = `<img src="${savedImageBase64}" alt="Profile" class="w-full h-full object-cover">`;
+        } else {
+            // Revert to placeholder if no image is saved
+            profilePicContainer.innerHTML = 'Profile Pic';
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- 1. Load persisted data (Text and Photo) ---
+        loadProfileData(); 
+        loadProfilePicture(); // NEW: Load the saved profile picture
+        
+        // --- 2. Existing Form Submission Handler ---
+        const profileForm = document.getElementById('profile-form');
+        const saveButton = document.getElementById('save-btn');
+
+        profileForm.addEventListener('submit', function(event) {
+            event.preventDefault(); // Stop the form from submitting to the server
+
+            saveProfileData(); // Save all the new text values
+            
+            // Provide a quick visual feedback
+            saveButton.textContent = 'SAVED!';
+            saveButton.classList.add('bg-green-500', 'hover:bg-green-600');
+            saveButton.classList.remove('bg-pink-500', 'hover:bg-pink-600');
+
+            setTimeout(() => {
+                saveButton.textContent = 'SAVE CHANGES';
+                saveButton.classList.remove('bg-green-500', 'hover:bg-green-600');
+                saveButton.classList.add('bg-pink-500', 'hover:bg-pink-600');
+            }, 2000);
+        });
+
+        // --- 3. Existing Picture Upload Logic (MODIFIED to save data) ---
+        const selectPictureBtn = document.getElementById('select-picture-btn');
+        const profilePicUpload = document.getElementById('profile-pic-upload');
+        const profilePicContainer = document.getElementById('profile-pic-container');
+        
+        selectPictureBtn.addEventListener('click', () => {
+            profilePicUpload.click();
+        });
+
+        // MODIFIED: This function now saves the image data to localStorage
+        profilePicUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    const base64Image = e.target.result;
+                    // When the file is read, set the image source
+                    profilePicContainer.innerHTML = `<img src="${base64Image}" alt="Profile" class="w-full h-full object-cover">`;
+                    
+                    // SAVE the image data to localStorage for persistence
+                    localStorage.setItem('userProfilePicture', base64Image);
+                };
+
+                reader.readAsDataURL(file);
+            } else {
+                // If no file selected, revert to placeholder and REMOVE saved data
+                profilePicContainer.innerHTML = 'Profile Pic';
+                localStorage.removeItem('userProfilePicture');
+            }
+        });
+    });
+</script>
+
+<script src="https://cdn.tailwindcss.com"></script>
+{%endblock%}

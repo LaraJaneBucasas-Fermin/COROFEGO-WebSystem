@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+    const WOMEN_IMAGE_BASE_URL = "{% static 'WomenPics/' %}";
+    const MEN_IMAGE_BASE_URL = "{% static 'MalePics/' %}";
+</script>
+
+<div class="p-6 md:p-12 bg-gradient-to-br from-pink-50 to-rose-100 min-h-[80vh] rounded-xl shadow-2xl">
+    
+    <header class="mb-10 text-center">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 font-['Playfair_Display']">
+            ORDER HISTORY
+        </h2>
+        <div class="mt-3 w-24 h-1 mx-auto rounded-full bg-pink-500"></div>
+    </header>
+
+    <div id="purchase-history-container" class="space-y-8">
+        </div>
+    
+    <p id="no-orders-message" class="text-center text-gray-500 text-xl pt-12 hidden">
+        You haven't placed any orders yet.
+    </p>
+
+</div>
+
+<script>
+    function getImageUrl(item) {
+        let BASE_URL = WOMEN_IMAGE_BASE_URL;
+        if (item.imagePathBase === 'MalePics/') {
+            BASE_URL = MEN_IMAGE_BASE_URL;
+        } 
+        return BASE_URL + item.imageFilename;
+    }
+
+    function formatDate(isoString) {
+        const date = new Date(isoString);
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    function renderPurchaseHistory() {
+        const container = document.getElementById('purchase-history-container');
+        const noOrdersMessage = document.getElementById('no-orders-message');
+        const purchaseHistory = JSON.parse(localStorage.getItem('purchaseHistory') || '[]');
+        
+        container.innerHTML = ''; // Clear existing content
+
+        if (purchaseHistory.length === 0) {
+            noOrdersMessage.style.display = 'block';
+            return;
+        }
+
+        noOrdersMessage.style.display = 'none';
+
+        purchaseHistory.forEach((order, index) => {
+            const orderTotalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+
+            // Item Details HTML
+            const itemHTML = order.items.map(item => `
+                <div class="flex items-center py-3 border-b border-gray-100 last:border-b-0">
+                    <div class="w-12 h-12 mr-4 overflow-hidden rounded-lg border border-gray-200">
+                        <img src="${getImageUrl(item)}" alt="${item.name}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-grow">
+                        <p class="font-medium text-gray-800">${item.name}</p>
+                        <p class="text-sm text-gray-500">Qty: ${item.quantity} @ ${item.price}</p>
+                    </div>
+                    <div class="font-semibold text-lg text-pink-600">
+                        £${(parseFloat(item.price.replace('£', '')) * item.quantity).toFixed(2)}
+                    </div>
+                </div>
+            `).join('');
+
+            // Full Order Card HTML
+            const orderCardHTML = `
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+                    
+                    <div class="p-4 sm:p-6 bg-pink-50 border-b border-gray-200 flex justify-between items-start flex-wrap">
+                        <div>
+                            <p class="text-xs font-semibold uppercase text-pink-500">Order ID: ${order.id || `History#${purchaseHistory.length - index}`}</p>
+                            <p class="text-sm text-gray-600 mt-1">Ordered on: <span class="font-medium text-gray-800">${formatDate(order.timestamp)}</span></p>
+                        </div>
+                        <div class="text-right mt-2 sm:mt-0">
+                            <p class="text-2xl font-extrabold text-pink-700">£${order.orderTotal.toFixed(2)}</p>
+                            <p class="text-sm text-gray-500">${orderTotalItems} item${orderTotalItems !== 1 ? 's' : ''}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 sm:p-6 space-y-2">
+                        <h4 class="text-md font-bold text-gray-700 mb-2">Items Purchased (${order.items.length})</h4>
+                        ${itemHTML}
+                    </div>
+
+                    <div class="p-4 sm:p-6 bg-gray-50 border-t border-gray-200">
+                        <div class="grid grid-cols-2 gap-2 text-sm text-gray-600 font-medium">
+                            <span class="font-semibold">Subtotal:</span>
+                            <span class="text-right">£${order.subtotal.toFixed(2)}</span>
+                            
+                            <span class="font-semibold text-red-600">Discount (${order.voucherCode || 'N/A'}):</span>
+                            <span class="text-right text-red-600">-£${order.discount.toFixed(2)}</span>
+                        </div>
+                        <div class="flex justify-between mt-3 pt-3 border-t font-extrabold text-lg text-gray-900">
+                            <span>TOTAL PAID:</span>
+                            <span>£${order.orderTotal.toFixed(2)}</span>
+                        </div>
+                    </div>
+
+                </div>
+            `;
+
+            container.innerHTML += orderCardHTML;
+        });
+    }
+
+    // Initialize rendering when the page loads
+    document.addEventListener('DOMContentLoaded', renderPurchaseHistory);
+</script>
+{%endblock%}

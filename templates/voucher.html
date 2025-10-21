@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="p-6 md:p-12 bg-gradient-to-br from-pink-100 via-orange-100 to-yellow-100 min-h-[85vh] rounded-xl shadow-lg">
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-10 text-center">
+            <h2 class="text-4xl font-extrabold text-gray-900 tracking-wider font-['Playfair_Display']">
+                VOUCHERS
+            </h2>
+            <p class="text-lg font-light text-gray-600 mt-2">
+                Available discounts for your next purchase!
+            </p>
+            <div class="mt-3 w-20 h-1 mx-auto rounded-full bg-orange-500"></div>
+        </header>
+
+        <div class="space-y-6">
+            
+            <!-- Voucher Card 1: 10% OFF -->
+            <div class="voucher-card p-6 rounded-2xl text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-3xl font-black mb-1">10% OFF</h3>
+                    <p class="text-sm font-light">Minimum spend of £50.00</p>
+                    <p class="text-xs mt-2 opacity-80">Valid until 31/12/2025</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xl font-bold border-2 border-dashed border-white p-2 rounded-lg mb-2">SAVE10</p>
+                    <button class="text-xs bg-white text-orange-600 font-bold py-1 px-3 rounded-full hover:bg-gray-100 transition-colors"
+                            onclick="copyCode('SAVE10')">
+                        COPY
+                    </button>
+                </div>
+            </div>
+
+            <!-- Voucher Card 2: £15 Fixed Discount -->
+            <div class="voucher-card card-2 p-6 rounded-2xl text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-3xl font-black mb-1">£15 CASHBACK</h3>
+                    <p class="text-sm font-light">No minimum spend required.</p>
+                    <p class="text-xs mt-2 opacity-80">Valid until 30/11/2025</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xl font-bold border-2 border-dashed border-white p-2 rounded-lg mb-2">FREE15</p>
+                    <button class="text-xs bg-white text-green-600 font-bold py-1 px-3 rounded-full hover:bg-gray-100 transition-colors"
+                            onclick="copyCode('FREE15')">
+                        COPY
+                    </button>
+                </div>
+            </div>
+
+            <!-- Voucher Card 3: Free Shipping -->
+            <div class="voucher-card card-3 p-6 rounded-2xl text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-3xl font-black mb-1">FREE SHIPPING</h3>
+                    <p class="text-sm font-light">Valid on all orders.</p>
+                    <p class="text-xs mt-2 opacity-80">Valid until 31/01/2026</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xl font-bold border-2 border-dashed border-white p-2 rounded-lg mb-2">SHIPFREE</p>
+                    <button class="text-xs bg-white text-blue-600 font-bold py-1 px-3 rounded-full hover:bg-gray-100 transition-colors"
+                            onclick="copyCode('SHIPFREE')">
+                        COPY
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // Function to copy the voucher code to the clipboard
+    function copyCode(code) {
+        // Use the execCommand approach for wider compatibility in iframe environments
+        const tempInput = document.createElement('input');
+        tempInput.value = code;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        
+        // Simple visual feedback
+        alert(`Voucher code "${code}" copied to clipboard!`);
+    }
+</script>
+
+<script src="https://cdn.tailwindcss.com"></script>
+{%endblock%}

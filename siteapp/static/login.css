@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap');
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(to right, #fce4ec, #e0f2f7); 
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.form-box {
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.1);
+  width: 320px;
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.logo img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  margin-top: 15px;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+input:focus {
+  border-color: #666;
+  outline: none;
+}
+
+.signup-title {
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  text-align: center;
+  width: 300px;
+  margin: 0 auto 18px auto;
+  color: #222;
+  letter-spacing: 1px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #fc5c9c; /* Strawberry pink */
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 20px;
+  transition: background 0.2s;
+}
+
+.submit-btn:hover {
+  background-color: #e04b87;
+}

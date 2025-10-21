@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+    <header>
+        <h1>Help Center</h1>
+        <p>Your guide to common questions and support.</p>
+    </header>
+
+    <main>
+        <section class="faq-section">
+            <h2>Frequently Asked Questions</h2>
+            <div class="faq-item">
+                <h3>How do I place an order?</h3>
+                <p>To place an order, simply browse our collection, add items to your cart, and proceed to checkout. Follow the prompts to enter your shipping and payment information.</p>
+            </div>
+            <div class="faq-item">
+                <h3>What are your shipping options?</h3>
+                <p>We offer standard and expedited shipping. Standard shipping usually takes 5-7 business days, while expedited shipping takes 2-3 business days. More details are available on our <a href="#">Shipping Policy</a> page.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Can I return an item?</h3>
+                <p>Yes, we accept returns within 30 days of purchase, provided the item is unworn, unwashed, and has all original tags. Please see our <a href="#">Returns & Exchanges</a> page for full details.</p>
+            </div>
+            <div class="faq-item">
+                <h3>How do I contact customer service?</h3>
+                <p>You can reach our customer service team via email at support@example.com or by calling us at 1-800-123-4567 during business hours (Monday-Friday, 9 AM - 5 PM EST).</p>
+            </div>
+        </section>
+
+        <section class="contact-section">
+            <h2>Still Need Help?</h2>
+            <p>If you couldn't find the answer you're looking for, please don't hesitate to reach out to us directly.</p>
+            <ul>
+                <li>Email: <a href="mailto:support@example.com">support@example.com</a></li>
+                <li>Phone: <a href="tel:+18001234567">1-800-123-4567</a></li>
+                <li>Live Chat: <a href="#">Start Chat</a> (available during business hours)</li>
+            </ul>
+        </section>
+    </main>
+
+{%endblock%}

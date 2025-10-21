@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{% static 'base.css' %}">
+  <title>{%block title%}Base{%endblock%}</title>
+</head>
+<body>
+    
+  <div class="navigation-box">
+    <nav class="main-nav">
+      <div class="nav-left">
+        <button class="menu-btn" onclick="toggleMenuLinks()">&#9776;</button>
+        <div class="menu-bottom-links" id="menuLinks">
+          <a href="{% url 'home' %}">HOME</a>
+          <a href="{% url 'about' %}">ABOUT</a>
+          <a href="{% url 'profile' %}">PROFILE</a>
+          <a href="{% url 'voucher' %}">VOUCHER</a>
+          <a href="{% url 'purchased' %}">PURCHASED</a>
+        </div>
+      </div>
+      <div class="nav-center">
+        <input type="text" id="navSearchInput" placeholder="Search" class="nav-search" onkeyup="filterProducts()">
+      </div>
+      <div class="nav-right">
+        <a href="{% url 'notification' %}">NOTIFICATION</a>
+        <a href="{% url 'help' %}">HELP</a>
+        <a href="{% url 'addCart' %}">CART</a>
+      </div>
+    </nav>
+  </div>
+  <div id="menuOverlay" class="menu-overlay"></div>
+  {%block content%}
+  {%endblock%}
+  <script src="{% static 'menu.js' %}"></script>
+      <footer>
+        <p>&copy; 2024 COROFEGO. All rights reserved.</p>
+    </footer>
+</body>
+</html>

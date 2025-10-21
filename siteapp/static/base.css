@@ -1,0 +1,464 @@
+.navigation-box {
+  background: #e99494;
+  padding: 0;
+  margin: 0;
+  width: 100vw;
+  overflow-x: auto; /* Allow horizontal scroll if needed */
+}
+
+.main-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 24px;
+  height: 56px;
+  min-width: 0; /* Prevent flex children from overflowing */
+}
+
+.nav-left {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.menu-btn {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  color: #fff;
+  cursor: pointer;
+  margin-right: 10px;
+}
+
+.nav-center {
+  flex: 2 1 0%;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-left: 40px; /* Adds space between menu and search */
+}
+
+.nav-search {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: none;
+  width: 350px;      /* Make the search bar wider */
+  max-width: 100%;
+  background: #fff;
+  color: #333;
+}
+
+.nav-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.nav-right a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 8px 16px;
+  border-radius: 4px;
+  transition: background 0.2s;
+  font-size: 1rem;
+}
+
+.nav-right a:hover {
+  background: #d87c7c;
+}
+
+.menu-bottom-links {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;   /* Center links vertically */
+  position: fixed;
+  top: 0;                /* Start at the very top */
+  left: 0;
+  width: 180px;
+  height: 100vh;         /* Extend to the bottom of the viewport */
+  background: #e99494;
+  box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+  border-radius: 0 8px 8px 0;
+  padding: 18px 24px;
+  z-index: 100;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu-bottom-links.active {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.menu-bottom-links a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 12px 0;
+  transition: background 0.2s;
+  font-size: 1rem;
+  display: block;
+}
+
+.menu-bottom-links a:hover {
+  background: #d87c7c;
+}
+
+.menu-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.01); /* almost transparent */
+  z-index: 99;
+}
+
+.menu-overlay.active {
+  display: block;
+}
+
+.home-box {
+    margin-bottom: 20px;
+}
+
+/* --- Styles for the centered navigation links --- */
+/* --- Styles for the centered navigation links --- */
+.top-links-container {
+    display: flex;
+    justify-content: center;
+    
+    /* 1. INCREASE SPACE between links and the top navigation bar */
+    /* 2. INCREASE SPACE between the links themselves */
+    gap: 200px; /* Increased from 30px to 50px for more distance */
+    margin-top: 25px; /* Adds space above the links */
+    
+    /* 3. DECREASE SPACE between links and the image content below */
+    margin-bottom: 5px; /* Decreased from 20px to 15px */
+    
+    width: 100%;
+    padding: 10px 0;
+}
+
+.top-links-container a {
+    text-decoration: none;
+    color: #333; 
+    font-weight: bold;
+    
+    /* 4. MAKE THE LETTERS BIGGER */
+    font-size: 1.9rem; /* Increased font size for bigger letters */
+    
+    transition: color 0.2s;
+}
+
+.top-links-container a:hover {
+    color: #e99494; /* Use your site's accent color for hover */
+}
+
+.main-content-box {
+    display: flex; 
+    gap: 15px;
+    background-color: #F9FEFF;
+    padding: 30px;
+    min-height: 100vh; 
+    
+    /* NEW: Align items to the top to match the mockup */
+    align-items: flex-start; 
+}
+
+/* 1. IMAGE COLLAGE STYLING (The Left Column) */
+.images-box-large {
+    flex: 4; /* Give the images about half the space */
+    display: flex; 
+    gap: 10px; 
+    height: 100%; 
+    overflow: hidden;
+    min-width: 350px; 
+}
+
+/* 1a: Styles for the single large vertical image (Left-most image) */
+.collage-left-large {
+    flex: 1; 
+    height: 100%; 
+}
+.collage-left-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; 
+    border-radius: 8px;
+}
+
+/* 1b: Styles for the stacked column of two images (Right side of the collage) */
+.collage-right-stack {
+    flex: 2; 
+    display: flex;
+    flex-direction: column; 
+    gap: 10px;
+    height: 100%;
+}
+
+.collage-right-stack img {
+    width: 100%;
+    height: calc(50% - 5px); 
+    object-fit: cover; 
+    border-radius: 8px;
+}
+
+/* 2. LOGO & TEXT STYLING (The Right Column) */
+.mainLogo {
+    flex: 4; /* Gives the logo/text container the other half of the space */
+    display: flex;
+    flex-direction: column; /* Stack the logo and text vertically */
+    
+    /* REMOVE align-items: flex-end; */
+    align-items: center; /* NEW: Align all children (logo, h2) to the center */
+    
+    /* REMOVE text-align: right; */
+    text-align: center; /* NEW: Set default text alignment for children to center */
+    padding-top: 20px; /* Add some space above the logo/text */
+}
+
+/* New rule to make the logo big */
+.mainLogo img {
+    /* Set a larger size for the logo image */
+    width: 100%; 
+    max-width: 650px; /* Control max size of the logo itself */
+    height: auto;
+    object-fit: contain;
+    margin-bottom: 20px; /* Space between logo and h2 text */
+}
+
+/* Style for the main description text */
+.mainLogo h2 {
+    /* FIX: Make it BOLD and larger like the goal image */
+    font-size: 1.8rem; 
+    font-weight: bold;
+    color: #333;
+    padding-top: 5px;
+    /* FIX: Use a constrained width to force it into 3-4 lines */  
+}
+
+/* Styles for the features (Safe Checkout, Fast Delivery) */
+/* Parent container for the two features */
+.feature-box {
+    display: flex;
+    justify-content: center; /* Center the feature items horizontally */
+    gap: 200px; /* Increase gap for more space between the two features */
+    width: 100%; /* Ensure it spans full width of .mainLogo */
+    margin-top: 40px; /* Add space below the H2 text */
+    max-width: 500px; /* Constrain the width to prevent them from getting too far apart */
+}
+
+/* Container for each icon/text pair */
+.feature-item {
+    display: flex;
+    flex-direction: column; /* Stack the icon above the text */
+    align-items: center; /* Center the icon and text horizontally */
+    width: 150px; /* Give the item a defined space */
+}
+
+/* Style the icon images */
+.feature-item img {
+    /* FIX: Make icons equally sized and large */
+    /* UPDATED to a slightly larger size than the original 90px to ensure it looks bigger */
+    width: 120px !important; /* Set a larger, specific size */
+    height: 120px !important; /* Set a larger, specific size */
+    margin-bottom: 10px;
+    object-fit: contain;
+}
+
+/* Style the text below the icons */
+.feature-item h3 {
+    /* FIX: Make the text bigger and bolder (adjust font-size as needed) */
+    font-size: 1.6rem; 
+    font-weight: bold;
+    color: #333;
+    line-height: 1.2; /* Tighter line height for stacked text */
+    margin: 0; /* Remove default margin */
+}
+
+/* Gradient background for the main content area */
+    .profile-main-area {
+        background: linear-gradient(to bottom right, #ffebee, #ffecb3); 
+        min-height: 85vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem;
+    }
+
+    /* Styling for the main profile card */
+    .profile-card {
+        background-color: white;
+        border-radius: 1.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        padding: 2.5rem;
+    }
+
+    /* Style for the input fields */
+    .profile-input {
+        border: 1px solid #ccc;
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        width: 100%;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    
+    .profile-input:focus {
+        border-color: #ff9800; /* Orange focus color */
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.2);
+    }
+
+    /* Custom style for the profile pic placeholder */
+    .profile-pic-placeholder {
+        background-color: #ffeddb;
+        border: 4px solid #fff;
+        color: #ffa07a;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        font-size: 1.5rem;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+/* Styling for a colorful voucher card */
+    .voucher-card {
+        background: linear-gradient(135deg, #ff9800 0%, #ff5722 100%); /* Orange to Deep Orange gradient */
+        box-shadow: 0 10px 20px rgba(255, 87, 34, 0.3);
+        transition: transform 0.3s ease;
+    }
+    .voucher-card:hover {
+        transform: translateY(-5px);
+    }
+    .voucher-card.card-2 {
+        background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%); /* Green gradient */
+    }
+    .voucher-card.card-3 {
+        background: linear-gradient(135deg, #2196F3 0%, #1565C0 100%); /* Blue gradient */
+    }
+
+    body {
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+    /* BACKGROUND GRADIENT matching your photo: Soft pink (#fce4ec) to light blue/purple (#e0f2f7) */
+    background: linear-gradient(to right, #fce4ec, #e0f2f7); 
+    color: #333;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    background-color: rgba(255, 255, 255, 0.8); /* Slightly transparent white */
+    padding: 2em;
+    text-align: center;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+main {
+    flex: 1; 
+    max-width: 900px;
+    margin: 2em auto;
+    padding: 2em;
+    background-color: rgba(255, 255, 255, 0.9); /* Opaque white box for content */
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+h2 {
+    color: #555;
+    border-bottom: 2px solid #f0b5d1; /* A pink accent line */
+    padding-bottom: 0.5em;
+    margin-bottom: 1em;
+}
+
+.faq-item {
+    background-color: #ffffff;
+    border: 1px solid #eee;
+    border-radius: 5px;
+    padding: 1em;
+    margin-bottom: 1em;
+}
+
+a {
+    color: #b8608b; /* A complementary pink for links */
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+footer {
+    text-align: center;
+    padding: 1em;
+    margin-top: 2em;
+    background-color: rgba(255, 255, 255, 0.8);
+    color: #666;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Styles specific to the About page content container */
+.about-container {
+    max-width: 900px;
+    margin: 2em auto;
+    padding: 3em 2em; /* More padding for a premium feel */
+    background-color: rgba(255, 255, 255, 0.95); /* Nearly opaque white for content */
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.about-header {
+    text-align: center;
+    margin-bottom: 2.5em;
+}
+
+.about-header h1 {
+    font-size: 2.5em;
+    color: #444;
+    margin-bottom: 0.1em;
+}
+
+.about-header p {
+    font-size: 1.1em;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+h2 {
+    color: #b8608b; /* Using a lovely complementary pink/purple for section titles */
+    border-bottom: 2px solid #f0b5d1; 
+    padding-bottom: 0.5em;
+    margin-top: 2em;
+    margin-bottom: 1em;
+}
+
+.values-section ul {
+    list-style: none;
+    padding: 0;
+}
+
+.values-section li {
+    background-color: #fce4ec; /* Light pink background for list items */
+    margin-bottom: 0.5em;
+    padding: 1em;
+    border-radius: 5px;
+    color: #555;
+    transition: background-color 0.3s;
+}
+
+.values-section li:hover {
+    background-color: #f0b5d1; /* Slightly darker pink on hover */
+}

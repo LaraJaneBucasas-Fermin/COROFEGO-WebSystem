@@ -1,0 +1,476 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-commerce Notifications</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        /* Define a custom font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- START FIX: Define Django Static URLs within Babel scope ---
+        const WOMEN_IMAGE_BASE_URL = "{% static 'WomenPics/' %}";
+        const MEN_IMAGE_BASE_URL = "{% static 'MalePics/' %}";
+        // --- END FIX ---
+
+        // --- Icon Definitions (Replacing lucide-react imports for self-contained HTML) ---
+        const IconWrapper = ({ children, className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const XCircle = (props) => (
+            <IconWrapper {...props}><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></IconWrapper>
+        );
+
+        const AlertCircle = (props) => (
+            <IconWrapper {...props}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></IconWrapper>
+        );
+
+        const Bell = (props) => (
+            <IconWrapper {...props}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></IconWrapper>
+        );
+        
+        const Truck = (props) => (
+            <IconWrapper {...props}><path d="M18.7 17.5H4.3A1.3 1.3 0 0 1 3 16.2V5.8A1.3 1.3 0 0 1 4.3 4.5H18.7A1.3 1.3 0 0 1 20 5.8V16.2A1.3 1.3 0 0 1 18.7 17.5Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="7.5" cy="19.5" r="1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="17.5" cy="19.5" r="1.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M10 19.5h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 16.2V4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M19 16.2V4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></IconWrapper>
+        );
+        const Package = (props) => (
+            <IconWrapper {...props}><path d="M12.8 19.9L3.8 14.7V4.5L12.8 9.7L21.8 4.5V14.7L12.8 19.9Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M12.8 9.7V19.9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinecap="round"/><path d="M3.8 14.7L12.8 9.7L21.8 14.7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></IconWrapper>
+        );
+
+        // Helper Function: Correctly converts a Date object to YYYY-MM-DD in the local timezone
+        const getLocalISODate = (date) => {
+            const tzoffset = date.getTimezoneOffset() * 60000; // offset in milliseconds
+            return new Date(date.getTime() - tzoffset).toISOString().split('T')[0];
+        };
+
+        // Helper Function: Calculates the delivery date (Today + 2 days)
+        const calculateDeliveryDate = (orderDateISO) => {
+            const today = new Date(orderDateISO);
+            const deliveryDate = new Date(today); 
+            // Add 2 days. setDate handles month/year rollovers automatically.
+            deliveryDate.setDate(today.getDate() + 2); 
+
+            // Format for user-friendly display (e.g., 'Monday, October 22, 2025')
+            const deliveryDateDisplay = deliveryDate.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+
+            // Format for machine comparison (YYYY-MM-DD) in the local timezone
+            const deliveryDateISO = getLocalISODate(deliveryDate);
+            
+            return { deliveryDateDisplay, deliveryDateISO };
+        }
+
+        // Core Function: Processes orders and generates delivery notifications
+        const getInitialNotificationsWithDeliveryStatus = (savedNotifications) => {
+            let orders = JSON.parse(localStorage.getItem('purchaseHistory')) || [];
+            let updatedOrders = false;
+            let notifications = [...savedNotifications];
+            const todayISO = getLocalISODate(new Date());
+
+            // 1. Filter out old pending delivery notifications to regenerate the list cleanly
+            notifications = notifications.filter(n => n.type !== 'delivery_pending');
+
+            orders = orders.map(order => {
+                // If order doesn't have existing delivery properties, calculate them
+                if (!order.deliveryDateISO) {
+                    const { deliveryDateDisplay, deliveryDateISO } = calculateDeliveryDate(order.timestamp);
+                    order.deliveryDateDisplay = deliveryDateDisplay;
+                    order.deliveryDateISO = deliveryDateISO;
+                    order.isDelivered = false;
+                    updatedOrders = true;
+                }
+
+                // 2. CHECK FOR ARRIVED STATUS (Delivery date has passed)
+                // Use a string comparison which works for YYYY-MM-DD format
+                if (!order.isDelivered && order.deliveryDateISO <= todayISO) {
+                    const arrivalNotificationId = `delivery_arrival_${order.id}`;
+                    
+                    // Only add the "Arrived" notification if it doesn't already exist
+                    if (!notifications.some(n => n.id === arrivalNotificationId)) {
+                        notifications.push({
+                            id: arrivalNotificationId,
+                            type: 'delivery_arrival',
+                            title: '📦 Your Item Has Arrived!',
+                            message: `Order #${order.id} has been delivered on ${order.deliveryDateDisplay}. Thank you for shopping with us!`,
+                            timestamp: new Date().toISOString(), // Timestamp of arrival
+                            isRead: false,
+                            icon: 'Package', 
+                            color: 'text-green-500',
+                        });
+                    }
+                    
+                    // Mark the order as delivered and update orders in localStorage
+                    order.isDelivered = true;
+                    updatedOrders = true;
+                } 
+                
+                // 3. ADD PENDING STATUS NOTIFICATION (Only for non-delivered future orders)
+                if (!order.isDelivered) {
+                    const pendingNotificationId = `delivery_pending_${order.id}`;
+                    
+                    // Check if this pending notification already exists
+                    if (!notifications.some(n => n.id === pendingNotificationId)) {
+                        notifications.push({
+                            id: pendingNotificationId,
+                            type: 'delivery_pending', 
+                            title: `🚚 Delivery Estimate: ${order.deliveryDateDisplay}`,
+                            message: `Your order #${order.id} is being prepared. Estimated arrival is on ${order.deliveryDateDisplay}.`,
+                            timestamp: order.timestamp, // Use order date for consistent sorting
+                            isRead: false,
+                            icon: 'Truck', 
+                            color: 'text-fuchsia-500',
+                        });
+                    }
+                }
+                return order;
+            });
+
+            // Save the updated orders (with isDelivered status and delivery dates) back to localStorage
+            if (updatedOrders) {
+                localStorage.setItem('purchaseHistory', JSON.stringify(orders));
+            }
+            
+            return notifications;
+        };
+        
+
+        // Helper function to get image URL from item object, accessing global constants
+        const getImageUrl = (item) => {
+            let BASE_URL = WOMEN_IMAGE_BASE_URL;
+            
+            if (item.imagePathBase === 'MalePics/') {
+                BASE_URL = MEN_IMAGE_BASE_URL;
+            } 
+
+            const imageUrl = BASE_URL + item.imageFilename;
+            
+            // !!! THIS WAS THE PRIMARY MISSING PIECE !!!
+            return imageUrl; 
+        };
+        
+        // ADDED: Modal Component for showing item/purchase details
+        const NotificationDetailModal = ({ order, notification, onClose }) => {
+            if (!order || !notification) return null;
+
+            const isDelivery = notification.type.startsWith('delivery');
+
+            return (
+                <div className="fixed inset-0 bg-gray-900 bg-opacity-75 z-[1000] flex items-center justify-center p-4" onClick={onClose}>
+                    <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all" onClick={e => e.stopPropagation()}>
+                        
+                        <div className="p-6">
+                            <div className="flex justify-between items-start border-b pb-4 mb-4">
+                                <h2 className="text-2xl font-bold text-gray-900">
+                                    {isDelivery ? 'Order Details' : 'Notification Content'}
+                                </h2>
+                                <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                                    <XCircle className="w-6 h-6" />
+                                </button>
+                            </div>
+                            
+                            <div className="space-y-4">
+                                
+                                {/* Notification Message */}
+                                <div className="bg-fuchsia-50 p-3 rounded-lg border border-fuchsia-100">
+                                    <h3 className="font-semibold text-fuchsia-700 mb-1">{notification.title}</h3>
+                                    <p className="text-sm text-gray-700">{notification.message}</p>
+                                    <p className="text-[10px] text-gray-500 mt-2">
+                                        Order Date: {new Date(order.timestamp).toLocaleString()}
+                                    </p>
+                                </div>
+
+                                {/* Item Details and Image */}
+                                {isDelivery && order.items.length > 0 && (
+                                    <div className="border p-4 rounded-lg">
+                                        <h3 className="text-lg font-bold text-gray-800 mb-3">Purchased Items ({order.items.length})</h3>
+                                        
+                                        <div className="grid grid-cols-1 gap-3 max-h-48 overflow-y-auto pr-2">
+                                            {order.items.map(item => (
+                                                // Note: 'item' should have a unique key, using name for simplicity here
+                                                <div key={item.name} className="flex items-center space-x-3 bg-white p-2 border-b last:border-b-0">
+                                                    {/* THIS IS WHERE THE IMAGE IS LOADED */}
+                                                    <img 
+                                                        src={getImageUrl(item)} 
+                                                        alt={item.name} 
+                                                        className="w-16 h-16 object-cover rounded-md border" 
+                                                        // Added robust fallback: if the file path is correct but the image doesn't exist, a placeholder shows up.
+                                                        onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/64x64/D1D5DB/4B5563?text=N%2FA'; }}
+                                                    />
+                                                    <div className="flex-grow">
+                                                        <p className="font-medium text-gray-800">{item.name}</p>
+                                                        <p className="text-sm text-gray-500">Qty: {item.quantity} | Size: {item.size || 'N/A'}</p>
+                                                        <p className="text-sm font-semibold text-fuchsia-600">{item.price}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        
+                                        <div className="mt-4 pt-3 border-t">
+                                            <p className="font-bold text-gray-900 flex justify-between">
+                                                <span>Order Code (ID):</span>
+                                                <span className="text-fuchsia-600">{order.id}</span>
+                                            </p>
+                                            <p className="font-bold text-lg text-gray-900 flex justify-between mt-1">
+                                                <span>TOTAL PAID:</span>
+                                                <span className="text-2xl text-fuchsia-700">£{order.orderTotal.toFixed(2)}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        // END ADDED: Modal Component
+
+
+        // Component to render individual notification
+        // MODIFIED: Added onCardClick prop
+        const NotificationItem = ({ notification, markAsRead, onCardClick }) => { 
+            // Map icon string name to the actual component
+            const Icon = {
+                AlertCircle: AlertCircle,
+                Bell: Bell,
+                XCircle: XCircle,
+                Truck: Truck, 
+                Package: Package 
+            }[notification.icon] || Bell;
+            
+            const itemClasses = `p-4 flex items-start space-x-4 rounded-xl shadow-md transition-all duration-300 cursor-pointer ${
+                notification.isRead 
+                    ? 'bg-gray-100 hover:bg-gray-200 text-gray-500 opacity-80' 
+                    : 'bg-white hover:bg-fuchsia-50 border-2 border-fuchsia-100'
+            }`;
+
+            return (
+                // MODIFIED: Added onCardClick handler which contains the logic to mark as read AND show modal
+                <div 
+                    className={itemClasses} 
+                    role="listitem"
+                    onClick={() => onCardClick(notification)}
+                >
+                    <div className={`flex-shrink-0 pt-1 ${notification.color || 'text-fuchsia-500'}`}>
+                        <Icon className="w-6 h-6" />
+                    </div>
+                    <div className="flex-grow">
+                        <h3 className={`font-semibold text-sm ${notification.isRead ? 'text-gray-600' : 'text-gray-900'}`}>{notification.title}</h3>
+                        <p className={`text-xs mt-1 ${notification.isRead ? 'text-gray-500' : 'text-gray-700'}`}>{notification.message}</p>
+                        <p className="text-[10px] text-gray-400 mt-2">
+                            {new Date(notification.timestamp).toLocaleString()}
+                        </p>
+                    </div>
+                    <div className="flex-shrink-0">
+                        {!notification.isRead && (
+                            <button
+                                onClick={(e) => { 
+                                    e.stopPropagation(); // Prevents double click on the parent div when using the button
+                                    markAsRead(notification.id);
+                                }}
+                                className="text-fuchsia-400 hover:text-fuchsia-600 text-xs font-medium focus:outline-none"
+                                title="Mark as Read"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            // Load and process notifications from storage
+            const rawNotifications = JSON.parse(localStorage.getItem('userNotifications')) || [];
+            // --- MODIFIED: Use the new function to inject delivery status and check arrival ---
+            const initialNotifications = getInitialNotificationsWithDeliveryStatus(rawNotifications);
+            // --- END MODIFIED ---
+            
+            const [notifications, setNotifications] = React.useState(initialNotifications);
+            const [filter, setFilter] = React.useState('all');
+            // ADDED: State to manage the order details modal
+            const [modalOrder, setModalOrder] = React.useState(null); 
+
+            // Save notifications to localStorage whenever they change
+            React.useEffect(() => {
+                // Filter out delivery notifications (which are regenerated on load) before saving
+                const notificationsToSave = notifications.filter(n => 
+                    n.type !== 'delivery_pending' && n.type !== 'delivery_arrival'
+                );
+                localStorage.setItem('userNotifications', JSON.stringify(notificationsToSave));
+            }, [notifications]);
+
+            const markAsRead = (id) => {
+                setNotifications(prevNotifications => 
+                    prevNotifications.map(n => 
+                        n.id === id ? { ...n, isRead: true } : n
+                    )
+                );
+            };
+
+            const getOrderDetails = (orderId) => {
+                const orders = JSON.parse(localStorage.getItem('purchaseHistory')) || [];
+                return orders.find(order => order.id === orderId);
+            };
+
+            // ADDED: Combined click handler for the notification card body
+            const handleNotificationClick = (notification) => {
+                // 1. Mark as read
+                markAsRead(notification.id); 
+                
+                // 2. Logic to open modal only for delivery-related notifications (which contain item details)
+                if (notification.type.startsWith('delivery_')) {
+                    // Extract the order ID from the notification ID string
+                    const orderIdMatch = notification.id.match(/delivery_(arrival|pending)_(.*)/);
+                    const orderId = orderIdMatch ? orderIdMatch[2] : null;
+
+                    if (orderId) {
+                        const orderDetails = getOrderDetails(orderId);
+                        if (orderDetails) {
+                            setModalOrder({ order: orderDetails, notification: notification });
+                        }
+                    }
+                }
+            };
+            // END ADDED
+
+            const markAllRead = () => {
+                setNotifications(prevNotifications => 
+                    prevNotifications.map(n => ({ ...n, isRead: true }))
+                );
+            };
+
+            const filterOptions = [
+                { key: 'all', label: 'All' },
+                { key: 'unread', label: 'Unread' },
+                { key: 'delivery_pending', label: 'Pending Delivery' }, // ADDED filter
+                { key: 'delivery_arrival', label: 'Item Arrived' },    // ADDED filter
+                // Note: The existing 'error' filter isn't present in this mock data but can be added here if needed
+            ];
+
+            const filteredNotifications = notifications
+                .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)) // Sort by newest first
+                .filter(notification => {
+                    if (filter === 'all') return true;
+                    if (filter === 'unread') return !notification.isRead;
+                    // Filter for specific types
+                    return notification.type === filter;
+                });
+
+            const unreadCount = notifications.filter(n => !n.isRead).length;
+
+            return (
+                <div className="p-4 sm:p-6 md:p-12 bg-gray-50 min-h-screen">
+                    <div className="max-w-4xl mx-auto">
+                        <header className="mb-8 text-center">
+                            <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 font-['Playfair_Display']">
+                                <Bell className="inline-block w-8 h-8 mr-2 align-text-bottom text-fuchsia-600" />
+                                Notifications
+                            </h1>
+                            <p className="mt-2 text-sm text-gray-600">You have <span className="font-bold text-fuchsia-600">{unreadCount}</span> unread messages.</p>
+                        </header>
+
+                        {/* Controls */}
+                        <div className="bg-white p-4 rounded-xl shadow-lg mb-8">
+                            <div className="flex justify-between items-center mb-4">
+                                <h2 className="text-lg font-bold text-gray-800">Alerts</h2>
+                                <button
+                                    onClick={markAllRead}
+                                    className="text-xs text-fuchsia-600 hover:text-fuchsia-800 font-medium disabled:opacity-50"
+                                    disabled={unreadCount === 0}
+                                >
+                                    Mark all as read
+                                </button>
+                            </div>
+
+                            {/* Filter Buttons */}
+                            <div className="flex space-x-2 overflow-x-auto pb-2">
+                                {filterOptions.map(option => (
+                                    <button
+                                        key={option.key}
+                                        onClick={() => setFilter(option.key)}
+                                        className={`px-3 py-1 text-sm rounded-full font-medium transition-colors whitespace-nowrap ${
+                                            filter === option.key 
+                                                ? 'bg-fuchsia-600 text-white shadow-md' 
+                                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Notification List */}
+                        <div className="space-y-3" role="list">
+                          {filteredNotifications.length > 0 ? (
+                            filteredNotifications.map(notification => (
+                              <NotificationItem 
+                                key={notification.id} 
+                                notification={notification} 
+                                // MODIFIED: Pass markAsRead for the button
+                                markAsRead={markAsRead} 
+                                // ADDED: Pass the new handler for the card body
+                                onCardClick={handleNotificationClick}
+                              />
+                            ))
+                          ) : (
+                            <div className="text-center p-8 bg-white rounded-xl shadow-lg mt-8">
+                              <XCircle className="w-12 h-12 mx-auto text-fuchsia-400 mb-4" />
+                              <h2 className="text-xl font-semibold text-gray-700">All Clear!</h2>
+                              <p className="text-gray-500 mt-2">
+                                {filter === 'all'
+                                  ? "You have no outstanding alerts. Happy shopping!"
+                                  : `No ${filterOptions.find(o => o.key === filter)?.label || filter} alerts found.`}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      
+                    {/* ADDED: Modal Component */}
+                    {modalOrder && (
+                        <NotificationDetailModal 
+                            order={modalOrder.order} 
+                            notification={modalOrder.notification} 
+                            onClose={() => setModalOrder(null)} 
+                        />
+                    )}
+                    
+                    </div>
+                  );
+                };
+
+        // Render the application to the root element
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
+
+{%endblock%}
