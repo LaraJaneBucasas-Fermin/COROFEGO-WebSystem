@@ -74,7 +74,6 @@
 
 
         // --- Product Data ---
-        // NOTE: The 'imageFilename' field must exactly match the file name (e.g., 'blue_jacket.jpg')
         const productsData = [
             { id: 11, name: 'Cool White Jacket', price: '£79.99', imageFilename: 'CoolCloth.jpg', details: 'A modern fit denim jacket with light distressing, perfect for layering on cool evenings.', category: 'OuterWear' },
             { id: 12, name: 'Elegant Light Set-Clothes', price: '£55.00', imageFilename: 'LightCloth.jpg', details: 'Strapless satin top featuring a dramatic bow detail at the front. Ideal for formal events.', category: 'FullSet' },
@@ -143,7 +142,7 @@
                             name: product.name,
                             price: product.price,
                             imageFilename: product.imageFilename,
-                            imagePathBase: 'MalePics/', // <-- FIX: ADDED THE IMAGE PATH BASE
+                            imagePathBase: 'MalePics/', 
                             quantity: 1 
                         });
                     }

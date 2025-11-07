@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from django.http import HttpResponse, JsonResponse
 import json 
-from django.views.decorators.csrf import csrf_exempt # Imported for the fix
+from django.views.decorators.csrf import csrf_exempt 
 from django.views.decorators.http import require_POST
 
 
@@ -14,7 +14,6 @@ def about(request):
 def notification(request):
     return render(request, 'notification.html')
 
-# --- FIX: SECURITY CHECKS REMOVED ---
 # This function is now a simple, security-free GET request handler.
 @csrf_exempt
 def AddCart(request):
